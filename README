@@ -1,13 +1,83 @@
-[GIN-debug] GET    /cages                    --> main.getCages (3 handlers)
-[GIN-debug] GET    /cages/:id                --> main.getCage (3 handlers)
-[GIN-debug] GET    /dinosaurs                --> main.getDinosaurs (3 handlers)
-[GIN-debug] GET    /dinosaurs/:id            --> main.getDinosaur (3 handlers)
-[GIN-debug] POST   /cages                    --> main.addCage (3 handlers)
-[GIN-debug] POST   /cages/:id/dinosaur/:dinosaur_id --> main.addDinosaurToCage (3 handlers)
-[GIN-debug] POST   /dinosaurs                --> main.addDinosaur (3 handlers)
-[GIN-debug] PUT    /cages/:id                --> main.updateCage (3 handlers)
-[GIN-debug] PUT    /cages/:id/dinosaur/:dinosaur_id/cage/:cage_id --> main.updateDinosaurCage (3 handlers)
-[GIN-debug] PUT    /dinosaurs/:id            --> main.updateDinosaur (3 handlers)
-[GIN-debug] DELETE /cages/:id                --> main.deleteCage (3 handlers)
-[GIN-debug] DELETE /cages/:id/dinosaur/:dinosaur_id --> main.deleteDinosaurFromCage (3 handlers)
-[GIN-debug] DELETE /dinosaurs/:id            --> main.deleteDinosaur (3 handlers)
+# Jurassic Park Cage API
+
+JSON REST API for tracking Jurassic Park cages and dinosaurs.
+
+## Requirements
+
+- Go 1.19 or newer
+- SQLite-backed persistence through `modernc.org/sqlite`
+
+## Run
+
+```sh
+make run
+```
+
+The API listens on `127.0.0.1:8080` and creates `jurassic.db` in the project root.
+
+## Test
+
+```sh
+go test ./...
+```
+
+## Endpoints
+
+- `GET /cages`
+- `GET /cages?power_status=ACTIVE`
+- `GET /cages/:id`
+- `GET /cages/:id/dinosaurs`
+- `POST /cages`
+- `PUT /cages/:id`
+- `DELETE /cages/:id`
+- `GET /dinosaurs`
+- `GET /dinosaurs?species=Tyrannosaurus`
+- `GET /dinosaurs/:id`
+- `POST /dinosaurs`
+- `PUT /dinosaurs/:id`
+- `DELETE /dinosaurs/:id`
+- `POST /cages/:id/dinosaurs/:dinosaur_id`
+- `PUT /cages/:id/dinosaurs/:dinosaur_id`
+- `DELETE /cages/:id/dinosaurs/:dinosaur_id`
+
+## Example Payloads
+
+Create a cage:
+
+```json
+{
+  "power_status": "ACTIVE",
+  "maximum_capacity": 5
+}
+```
+
+Create a dinosaur:
+
+```json
+{
+  "name": "Rex",
+  "species": "Tyrannosaurus"
+}
+```
+
+## Business Rules
+
+- Dinosaurs require a non-empty name and a known species.
+- Species determine whether a dinosaur is a herbivore or carnivore.
+- Herbivores cannot share cages with carnivores.
+- Carnivores can only share cages with carnivores of the same species.
+- Cages have `ACTIVE` or `DOWN` power status.
+- Dinosaurs cannot be added or moved into powered-down cages.
+- Occupied cages cannot be powered down.
+- Cage capacity cannot be exceeded or reduced below the current occupant count.
+
+## Concurrency Notes
+
+The placement and move operations run in database transactions, and the database enforces that a dinosaur can only be assigned to one cage at a time. For a production concurrent environment, I would also add explicit migration management, tune SQLite connection settings or move to PostgreSQL, and use row-level locking or equivalent transactional constraints around cage occupancy checks so simultaneous requests cannot race on capacity or compatibility decisions.
+
+## Incomplete / Future Work
+
+- Add structured logging and request middleware.
+- Add pagination for list endpoints.
+- Add OpenAPI documentation.
+- Split schema initialization into versioned migrations.
